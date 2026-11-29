@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beanbankrules"
+version = "0.1.0"
+description = "Bank rules for Beancount: categorize imported transactions with rules kept in the ledger"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = ["beancount>=3.0"]
+
+[project.scripts]
+beanbankrules = "beanbankrules.cli:main"
+
+[project.entry-points."beancron.jobs"]
+beanbankrules = "beanbankrules.cli:job"
+
+[tool.setuptools.packages.find]
+where = ["src"]
