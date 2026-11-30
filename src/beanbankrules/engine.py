@@ -98,6 +98,10 @@ def plan(entries, config: Config) -> Result:
                         f"-> {rule.value} is over the {limit.pattern} limit of "
                         f"{limit.number} {limit.currency}")
                     continue
+            if rule.set_payee and change.payee is None and not txn.payee:
+                change.payee, change.payee_rule = rule.set_payee, rule
+                change.move_bank_text = BANK_TEXT not in txn.meta and bool(txn.narration)
+                txn = txn._replace(payee=rule.set_payee)
             change.postings.append(PostingChange(
                 lineno=posting.meta["lineno"], old_account=posting.account,
                 new_account=rule.value, rule=rule))

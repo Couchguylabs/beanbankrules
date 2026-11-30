@@ -120,6 +120,36 @@ class EngineTests(unittest.TestCase):
         _, out, _ = lg.run()
         self.assertIn("0 categorized", out)
 
+    def test_category_rule_can_set_payee(self):
+        lg = ledger(self, """\
+            2026-01-01 custom "bankrule" Expenses:Groceries
+              match: "JOE'S*"
+              direction: "out"
+              name: "Groceries"
+              set-payee: "Joe's Market"
+            """, """\
+            2026-03-02 * "JOE'S MARKET #12"
+              Liabilities:Cards:Rewards  -13.11 USD
+              Expenses:Uncategorized      13.11 USD
+            2026-03-03 * "Mom" "JOE'S MARKET #12"
+              Liabilities:Cards:Rewards  -5.00 USD
+              Expenses:Uncategorized      5.00 USD
+            """)
+        code, out, err = lg.run()
+        self.assertEqual(code, 0, err)
+        self.assertIn("2 categorized, 1 payees set", out)
+        self.assertEqual(lg.read(), textwrap.dedent("""\
+            2026-03-02 * "Joe's Market" ""
+              bank_text: "JOE'S MARKET #12"
+              bankrule: "Groceries"
+              Liabilities:Cards:Rewards  -13.11 USD
+              Expenses:Groceries          13.11 USD
+            2026-03-03 * "Mom" "JOE'S MARKET #12"
+              bankrule: "Groceries"
+              Liabilities:Cards:Rewards  -5.00 USD
+              Expenses:Groceries          5.00 USD
+            """))
+
     def test_hand_set_payee_is_kept(self):
         lg = ledger(self, """\
             2026-01-01 custom "bankrule-payee" "Joe's Market"

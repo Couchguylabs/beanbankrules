@@ -16,7 +16,7 @@ LIMIT = "bankrule-limit"
 DIRECTIONS = ("in", "out", "both")
 _COMMON_KEYS = {"match", "match-regex", "not-match", "account",
                 "amount", "amount-min", "amount-max", "name"}
-RULE_KEYS = _COMMON_KEYS | {"payee", "direction"}
+RULE_KEYS = _COMMON_KEYS | {"payee", "direction", "set-payee"}
 PAYEE_KEYS = _COMMON_KEYS | {"direction"}
 IGNORED_META = {"filename", "lineno"}
 
@@ -38,6 +38,7 @@ class Rule:
     amount: Decimal | None = None
     amount_min: Decimal | None = None
     amount_max: Decimal | None = None
+    set_payee: str | None = None   # a category rule can also set the payee
 
     @property
     def where(self) -> str:
@@ -157,6 +158,9 @@ def _build_rule(entry, rule_kind: str, open_accounts: set[str]) -> Rule:
                 setattr(rule, attr, abs(_number(meta[key])))
             except ValueError as exc:
                 raise ValueError(f"`{key}`: {exc}") from None
+
+    if "set-payee" in meta:
+        rule.set_payee = _text(meta["set-payee"], "set-payee")
 
     rule.name = (_text(meta["name"], "name") if "name" in meta
                  else meta.get("match") or meta.get("match-regex"))

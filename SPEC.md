@@ -60,6 +60,19 @@ Nothing is hard-coded. If no placeholders are declared, no rules run.
 
 The value is the target account. It must be an open account.
 
+A category rule can also set the payee with `set-payee:`, like a QuickBooks
+rule that assigns both. It works exactly like a payee rule: it only fills an
+empty payee and moves the bank text into `bank_text:`.
+
+```beancount
+2026-01-01 custom "bankrule" Expenses:Childcare
+  match: "SUNNY DAYS LEARNING*"
+  direction: "out"
+  set-payee: "Sunny Days"
+```
+
+Use a separate `bankrule-payee` when one payee goes to several categories.
+
 ## Bank text
 
 beanbankrules treats the narration as the bank's text, which is where most
