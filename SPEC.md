@@ -210,15 +210,6 @@ matching the pattern. Larger transactions stay uncategorized for review.
 - Errors (a bad regex, or a target account that isn't open) are reported, and
   that rule is skipped. The other rules still run.
 
-## Not in v1: splits
-
-Splitting one bank transaction across several accounts is planned for v2.
-The cases that fit a rule are fixed percentages on recurring bills, like an
-internet bill that's 50% business and 50% household. Cases like a freelance
-platform payout (net of a hidden fee, several clients in one deposit) can't be done
-from the bank feed alone. They need the platform's own earnings report, so
-they belong to an importer, not a rule.
-
 ## Running it
 
 - **Command line:** `beanbankrules apply LEDGER`
