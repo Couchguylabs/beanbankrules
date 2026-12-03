@@ -1,0 +1,5 @@
+[beancron.jobs]
+beanbankrules = beanbankrules.cli:job
+
+[console_scripts]
+beanbankrules = beanbankrules.cli:main

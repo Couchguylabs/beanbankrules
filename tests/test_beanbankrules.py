@@ -340,5 +340,118 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(lg.read(), before)
 
 
+BUCKETS = """\
+2026-01-01 open Assets:Bank:Savings
+  buckets: "Rent, Gifts, Travel"
+"""
+
+
+def bucket_ledger(test, rules, imports):
+    main = ACCOUNTS + BUCKETS + 'include "rules.beancount"\ninclude "imports.beancount"\n'
+    return Ledger(test, main, **{"rules.beancount": rules, "imports.beancount": imports})
+
+
+PAY = """\
+    2026-03-02 * "ACME PAYROLL"
+      Assets:Bank:Savings     700.00 USD
+      Income:Uncategorized   -700.00 USD
+    """
+
+
+class BucketTests(unittest.TestCase):
+    def rule(self, field):
+        return f"""\
+            2026-01-01 custom "bankrule" Income:Salary
+              match: "ACME PAYROLL*"
+              account: "Assets:Bank:Savings"
+              direction: "in"
+              name: "Pay"
+              {field}
+            2026-01-01 custom "bankrule" Income:Salary
+              match: "ACME PAYROLL*"
+              direction: "in"
+              name: "Pay, no buckets"
+            """
+
+    def split_for(self, spec):
+        lg = bucket_ledger(self, self.rule(f'bucket-split: "{spec}"'), PAY)
+        code, out, err = lg.run()
+        self.assertEqual(code, 0, err)
+        found = [line.strip() for line in lg.read().splitlines() if "bucket-split" in line]
+        return found[0] if found else None, err
+
+    def test_fixed(self):
+        split, _ = self.split_for("Rent 461, Gifts 25, Travel 214")
+        self.assertEqual(split, 'bucket-split: "Rent 461, Gifts 25, Travel 214"')
+
+    def test_remainder(self):
+        split, _ = self.split_for("Rent 461, Gifts 25, Travel *")
+        self.assertEqual(split, 'bucket-split: "Rent 461, Gifts 25, Travel 214.00"')
+
+    def test_percent_rounding_goes_to_last(self):
+        split, _ = self.split_for("Rent 33.333%, Gifts 33.333%, Travel 33.334%")
+        self.assertEqual(split, 'bucket-split: "Rent 233.33, Gifts 233.33, Travel 233.34"')
+
+    def test_mixed(self):
+        split, _ = self.split_for("Gifts 100, Rent 50%, Travel *")
+        self.assertEqual(split, 'bucket-split: "Gifts 100, Rent 300.00, Travel 300.00"')
+
+    def test_zero_remainder_is_left_out(self):
+        split, _ = self.split_for("Rent 700, Travel *")
+        self.assertEqual(split, 'bucket-split: "Rent 700"')
+
+    def test_bad_split_falls_through_with_warning(self):
+        for spec in ["Rent 800, Travel *", "Rent 600", "Nope 700"]:
+            split, err = self.split_for(spec)
+            self.assertIsNone(split, spec)
+            self.assertIn("warning:", err, spec)
+            self.assertIn("skipped", err, spec)
+
+    def test_single_bucket(self):
+        lg = bucket_ledger(self, self.rule('bucket: "Travel"'), PAY)
+        lg.run()
+        text = lg.read()
+        self.assertIn('bankrule: "Pay"\n  bucket: "Travel"', text)
+        self.assertIn("Income:Salary", text)
+
+    def test_no_bucketed_account_just_categorizes(self):
+        imports = PAY.replace("Assets:Bank:Savings", "Assets:Bank:Joint")
+        rules = """\
+            2026-01-01 custom "bankrule" Income:Salary
+              match: "ACME PAYROLL*"
+              direction: "in"
+              bucket: "Travel"
+            """
+        lg = bucket_ledger(self, rules, imports)
+        code, out, err = lg.run()
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("warning", err)
+        self.assertIn("Income:Salary", lg.read())
+        self.assertNotIn("bucket:", lg.read())
+
+    def test_existing_bucket_meta_is_kept(self):
+        imports = PAY.replace('ACME PAYROLL"\n', 'ACME PAYROLL"\n      bucket: "Gifts"\n')
+        lg = bucket_ledger(self, self.rule('bucket: "Travel"'), imports)
+        lg.run()
+        text = lg.read()
+        self.assertIn('bucket: "Gifts"', text)
+        self.assertNotIn('bucket: "Travel"', text)
+        self.assertIn('bankrule: "Pay"', text)
+
+    def test_account_condition_sees_through_plugin_buckets(self):
+        imports = PAY.replace("Assets:Bank:Savings     700", "Assets:Bank:Savings:Unallocated     700")
+        lg = bucket_ledger(self, self.rule('bucket: "Travel"'), imports)
+        lg.run()
+        self.assertIn('bankrule: "Pay"', lg.read())
+
+    def test_bad_fields_rejected_at_load(self):
+        for field in ['bucket-split: "Rent *, Gifts *"', 'bucket-split: "Rent 50%"',
+                      'bucket-split: "Rent 10, Rent 20"', 'bucket: "lower"']:
+            lg = bucket_ledger(self, self.rule(field), PAY)
+            code, out, err = lg.run()
+            self.assertEqual(code, 1, field)
+            self.assertIn("skipped", err, field)
+
+
 if __name__ == "__main__":
     unittest.main()

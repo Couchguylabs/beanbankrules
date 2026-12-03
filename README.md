@@ -37,6 +37,10 @@ into
 Only placeholder postings are ever changed, so hand edits are never
 overwritten. The full rule format is in [SPEC.md](SPEC.md).
 
+Rules can also put a deposit or payment into savings buckets (`bucket:` and
+`bucket-split:`, with fixed amounts, percentages or a remainder), for use with
+the [beanbuckets](https://github.com/couchguy/beanbuckets) plugin.
+
 ## Install
 
 ```bash

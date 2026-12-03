@@ -54,7 +54,8 @@ def parse_file(path, entries, seen):
             meta = {"filename": path, "lineno": n}
             word, rest = head.group(2), head.group(3)
             if word == "open":
-                entries.append(Open(meta, date, rest.split()[0], None, None))
+                current = Open(meta, date, rest.split()[0], None, None)
+                entries.append(current)
             elif word == "custom":
                 values = []
                 for m in TOKEN.finditer(rest):

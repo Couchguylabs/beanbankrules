@@ -74,6 +74,8 @@ def rewrite(changes: list[TxnChange]) -> dict[str, str]:
                         new_meta.append(f"{indent}{BANK_TEXT}: {narration}{newline}")
                 if change.add_bankrule:
                     new_meta.append(f"{indent}{BANKRULE}: {quote(change.add_bankrule)}{newline}")
+                for key, value in change.add_meta:
+                    new_meta.append(f"{indent}{key}: {quote(value)}{newline}")
                 if new_meta:
                     inserts.append((i, new_meta))
 

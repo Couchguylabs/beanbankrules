@@ -37,9 +37,12 @@ def apply(ledger: str, dry_run: bool = False, verbose: bool = False, load=_load,
             if c.payee is not None:
                 what.append(f"payee {c.payee!r}")
             what += [f"{p.old_account} -> {p.new_account} ({p.rule.name})" for p in c.postings]
+            what += [f"{key} {value!r}" for key, value in c.add_meta]
             print(f"  {c.date} {c.bank_text!r}: {', '.join(what)}", file=out)
     for line in result.held:
         print(f"held for review: {line}", file=err)
+    for line in result.warnings:
+        print(f"warning: {line}", file=err)
 
     if result.changes and not dry_run:
         try:

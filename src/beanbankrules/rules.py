@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from .buckets import Piece, account_buckets, bank_account, check_name, parse_split
 from .patterns import compile_pattern, compile_regex, matches, specificity
 
 PLACEHOLDER = "bankrule-placeholder"
@@ -16,7 +17,7 @@ LIMIT = "bankrule-limit"
 DIRECTIONS = ("in", "out", "both")
 _COMMON_KEYS = {"match", "match-regex", "not-match", "account",
                 "amount", "amount-min", "amount-max", "name"}
-RULE_KEYS = _COMMON_KEYS | {"payee", "direction", "set-payee"}
+RULE_KEYS = _COMMON_KEYS | {"payee", "direction", "set-payee", "bucket", "bucket-split"}
 PAYEE_KEYS = _COMMON_KEYS | {"direction"}
 IGNORED_META = {"filename", "lineno"}
 
@@ -39,13 +40,18 @@ class Rule:
     amount_min: Decimal | None = None
     amount_max: Decimal | None = None
     set_payee: str | None = None   # a category rule can also set the payee
+    bucket: str | None = None      # `bucket:` metadata to write
+    bucket_split: list[Piece] | None = None   # `bucket-split:`, worked out per transaction
 
     @property
     def where(self) -> str:
         return f"{os.path.basename(self.filename)}:{self.lineno}"
 
-    def applies(self, txn, posting, bank_text: str) -> bool:
-        """Do all of this rule's conditions match this placeholder posting?"""
+    def applies(self, txn, posting, bank_text: str, account_of=lambda a: a) -> bool:
+        """Do all of this rule's conditions match this placeholder posting?
+
+        `account_of` maps a posting's account to the one `account:` is checked
+        against (a bucket sub-account made by beanbuckets -> its real account)."""
         if txn.date < self.date:
             return False
         number = posting.units.number
@@ -67,7 +73,8 @@ class Rule:
         if self.payee is not None and not matches(self.payee, txn.payee):
             return False
         if self.account is not None and not any(
-                p is not posting and matches(self.account, p.account) for p in txn.postings):
+                p is not posting and matches(self.account, account_of(p.account))
+                for p in txn.postings):
             return False
         return True
 
@@ -87,6 +94,10 @@ class Config:
     rules: list[Rule] = field(default_factory=list)
     limits: list[Limit] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    buckets: dict[str, set[str]] = field(default_factory=dict)   # account -> bucket names
+
+    def bank_account(self, account: str) -> str:
+        return bank_account(account, self.buckets)
 
     def limit_for(self, account: str, currency: str) -> Limit | None:
         """The most specific limit covering this account, in this currency."""
@@ -162,6 +173,13 @@ def _build_rule(entry, rule_kind: str, open_accounts: set[str]) -> Rule:
     if "set-payee" in meta:
         rule.set_payee = _text(meta["set-payee"], "set-payee")
 
+    if "bucket" in meta and "bucket-split" in meta:
+        raise ValueError("has both `bucket` and `bucket-split`")
+    if "bucket" in meta:
+        rule.bucket = check_name(_text(meta["bucket"], "bucket"))
+    if "bucket-split" in meta:
+        rule.bucket_split = parse_split(_text(meta["bucket-split"], "bucket-split"))
+
     rule.name = (_text(meta["name"], "name") if "name" in meta
                  else meta.get("match") or meta.get("match-regex"))
     return rule
@@ -205,6 +223,7 @@ def load_config(entries, ledger: str) -> Config:
     """Collect placeholders, rules (in ledger order), and limits."""
     config = Config()
     open_accounts = {e.account for e in entries if kind(e) == "Open"}
+    config.buckets = account_buckets(entries)
     order = file_order(ledger)
 
     def position(entry):

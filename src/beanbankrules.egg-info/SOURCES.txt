@@ -1,0 +1,16 @@
+LICENSE
+README.md
+pyproject.toml
+src/beanbankrules/__init__.py
+src/beanbankrules/cli.py
+src/beanbankrules/engine.py
+src/beanbankrules/patterns.py
+src/beanbankrules/rules.py
+src/beanbankrules/writer.py
+src/beanbankrules.egg-info/PKG-INFO
+src/beanbankrules.egg-info/SOURCES.txt
+src/beanbankrules.egg-info/dependency_links.txt
+src/beanbankrules.egg-info/entry_points.txt
+src/beanbankrules.egg-info/requires.txt
+src/beanbankrules.egg-info/top_level.txt
+tests/test_beanbankrules.py

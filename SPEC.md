@@ -73,6 +73,51 @@ empty payee and moves the bank text into `bank_text:`.
 
 Use a separate `bankrule-payee` when one payee goes to several categories.
 
+### Buckets
+
+A category rule can also put the bank side of the transaction into buckets,
+by writing `bucket:` or `bucket-split:` metadata. Buckets are declared with
+`buckets:` on an Assets account's `open`, and shown by the
+[beanbuckets](https://github.com/couchguy/beanbuckets) plugin. beanbankrules
+doesn't need the plugin: without it, the metadata is written and ignored.
+
+```beancount
+2026-01-01 open Assets:Bank:Savings
+  buckets: "Rent, Gifts, Travel"
+
+2026-01-01 custom "bankrule" Income:Salary
+  match: "ACME PAYROLL*"
+  account: "Assets:Bank:Savings"
+  direction: "in"
+  bucket-split: "Rent 461, Gifts 25, Travel *"
+
+2026-01-01 custom "bankrule" Expenses:Housing:Rent
+  match: "LANDLORD*"
+  direction: "out"
+  bucket: "Rent"
+```
+
+- `bucket: "Name"` writes `bucket: "Name"`.
+- `bucket-split:` pieces are `Name amount`, `Name N%` or `Name *`:
+  - fixed amounts come off first;
+  - percentages apply to what's left, rounded to the cent;
+  - one `*` gets whatever remains;
+  - without a `*`, percentages must total 100% (rounding goes to the last
+    bucket listed), and fixed amounts alone must equal the transaction.
+- What's written is always exact amounts, worked out from the bank amount:
+  `"Rent 461, Gifts 25, Travel 214.00"`. A bucket that would get zero is left
+  out.
+- If the transaction has no account with `buckets:`, the bucket fields are
+  ignored and the rule categorizes as usual. So one rule can cover a payee
+  whether it's paid from a bucketed account or not.
+- Otherwise there must be exactly one account with `buckets:` in the
+  transaction, every bucket named must be in its list (or be `Unallocated`),
+  and the split must work out with no negative piece. If not, that rule is
+  skipped for that transaction with a warning, and the next rule is tried.
+- A transaction that already has `bucket:` or `bucket-split:` keeps it.
+- With the plugin loaded, `account:` still matches the real account, not the
+  bucket sub-account the plugin moved the posting into.
+
 ## Bank text
 
 beanbankrules treats the narration as the bank's text, which is where most
@@ -180,6 +225,7 @@ matching the pattern. Larger transactions stay uncategorized for review.
 ## What a rule writes
 
 - The placeholder account is replaced by the target.
+- `bucket:` / `bucket-split:` metadata, if the rule has bucket fields.
 - The transaction gets a `bankrule:` metadata line naming the rule, like
   QuickBooks' RULE badge, so you can always see which rule categorized it.
   A rule can have an optional `name:`. Otherwise its `match` (or
