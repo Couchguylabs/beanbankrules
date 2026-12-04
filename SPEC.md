@@ -78,7 +78,7 @@ Use a separate `bankrule-payee` when one payee goes to several categories.
 A category rule can also put the bank side of the transaction into buckets,
 by writing `bucket:` or `bucket-split:` metadata. Buckets are declared with
 `buckets:` on an Assets account's `open`, and shown by the
-[beanbuckets](https://github.com/couchguy/beanbuckets) plugin. beanbankrules
+[beanbuckets](https://github.com/Couchguylabs/beanbuckets) plugin. beanbankrules
 doesn't need the plugin: without it, the metadata is written and ignored.
 
 ```beancount

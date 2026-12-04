@@ -39,7 +39,7 @@ overwritten. The full rule format is in [SPEC.md](SPEC.md).
 
 Rules can also put a deposit or payment into savings buckets (`bucket:` and
 `bucket-split:`, with fixed amounts, percentages or a remainder), for use with
-the [beanbuckets](https://github.com/couchguy/beanbuckets) plugin.
+the [beanbuckets](https://github.com/Couchguylabs/beanbuckets) plugin.
 
 ## Install
 
@@ -78,6 +78,10 @@ named `beanbankrules`, so no registry entry is needed:
 ```
 
 Add `dry-run: "yes"` to preview in the job log without writing.
+
+## Credits
+
+Built with Claude. I designed it, review every change, and run it on my own books daily.
 
 ## License
 
