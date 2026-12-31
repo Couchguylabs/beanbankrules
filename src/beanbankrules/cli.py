@@ -62,8 +62,10 @@ def apply(ledger: str, dry_run: bool = False, verbose: bool = False, load=_load,
     prefix = "would change: " if dry_run else ""
     print(f"{path.parent.name}: {prefix}{result.categorized} categorized, "
           f"{result.payees} payees set, {result.uncategorized} still uncategorized"
-          + (f", {len(result.held)} held by limits" if result.held else ""), file=out)
-    return 1 if config.errors else 0
+          + (f", {len(result.held)} held by limits" if result.held else "")
+          + (f", {len(config.errors)} rule(s) skipped" if config.errors else ""), file=out)
+    # A bad rule is skipped with a message above; the rest still ran, so that's a success.
+    return 0
 
 
 def job() -> int:

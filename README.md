@@ -61,9 +61,10 @@ It loads the whole ledger and edits whichever files the uncategorized
 transactions are in. If the edits would add Beancount errors, it puts every
 file back the way it was.
 
-Exit code 0 means it ran cleanly, 1 means a rule was skipped (bad field,
-bad regex, target not open) or nothing could be written, and 2 means the
-ledger wasn't found.
+Exit code 0 means it ran, 1 means nothing could be written, and 2 means
+the ledger wasn't found. A rule with a problem (bad field, bad regex, target
+not open) is skipped with a message and the other rules still run; that's
+still exit 0, and the summary line says how many rules were skipped.
 
 ## With beancron
 

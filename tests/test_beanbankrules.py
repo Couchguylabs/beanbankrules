@@ -270,12 +270,13 @@ class EngineTests(unittest.TestCase):
               Expenses:Uncategorized      13.11 USD
             """)
         code, out, err = lg.run()
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 0)
         self.assertIn("needs `direction`", err)
         self.assertIn("isn't open", err)
         self.assertIn("bad regular expression", err)
         self.assertIn("unknown field(s): amount_max", err)
         self.assertIn("1 categorized", out)
+        self.assertIn("4 rule(s) skipped", out)
 
     def test_order_follows_includes(self):
         """Rules run in ledger order: a shared file included above the book's rules wins."""
@@ -449,7 +450,7 @@ class BucketTests(unittest.TestCase):
                       'bucket-split: "Rent 10, Rent 20"', 'bucket: "lower"']:
             lg = bucket_ledger(self, self.rule(field), PAY)
             code, out, err = lg.run()
-            self.assertEqual(code, 1, field)
+            self.assertEqual(code, 0, field)
             self.assertIn("skipped", err, field)
 
 
